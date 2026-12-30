@@ -1,3 +1,77 @@
+use std::time::Duration;
+
+use bevy::{
+    prelude::*,
+    ui_widgets::{Activate, Button},
+};
+use bevy_tweening::{
+    AnimTarget, Delay, Sequence, Tween, TweenAnim, TweeningPlugin, lens::UiBackgroundColorLens,
+};
+use tweenutil::Track;
+
 fn main() {
-    println!("Hello, world!");
+    App::new()
+        .add_plugins(DefaultPlugins)
+        .add_plugins(TweeningPlugin)
+        .add_plugins(ExamplePlugin)
+        .run();
+}
+
+struct ExamplePlugin;
+impl Plugin for ExamplePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(Startup, startup);
+    }
+}
+
+fn startup(mut commands: Commands) {
+    commands.spawn(Camera2d);
+    commands.spawn_scene(make_scene());
+}
+
+fn button_pushed(e: On<Activate>, mut commands: Commands, q: Query<&BackgroundColor>) {
+    let current = q.get(e.entity).unwrap().0;
+
+    // stupid thing to invert color
+    let new = {
+        let Srgba {
+            red,
+            green,
+            blue,
+            alpha,
+        } = current.to_srgba();
+        Color::srgba(1.0 - red, 1.0 - green, 1. - blue, alpha)
+    };
+
+    let tween = Tween::new(
+        EaseFunction::SineIn,
+        Duration::from_secs_f32(0.5),
+        UiBackgroundColorLens {
+            start: current,
+            end: new,
+        },
+    );
+    tween.spawn(&mut commands, e.entity);
+}
+
+fn make_scene() -> impl Scene {
+    bsn! {
+        Node {
+            flex_direction: FlexDirection::Column,
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            row_gap: px(4.0),
+            width: vw(100),
+            height: vh(100),
+        }
+        Children [
+            Text("Push")
+            Node {
+                padding: UiRect::all(px(4))
+            }
+            BackgroundColor(Color::Srgba(Srgba::RED))
+            Button
+            on(button_pushed)
+        ]
+    }
 }

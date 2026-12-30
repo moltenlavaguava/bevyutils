@@ -1,6 +1,17 @@
 [package]
-name = "tweendev"
+name = "libtesting"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+bevy = "0.20.1"
+bevy_tweening = "0.17.0"
+tweenutil = { path = "tweenutil" }
+
+# Enable a small amount of optimization in the dev profile.
+[profile.dev]
+opt-level = 1
+
+# Enable a large amount of optimization in the dev profile for dependencies.
+[profile.dev.package."*"]
+opt-level = 3
