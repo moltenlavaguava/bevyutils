@@ -5,14 +5,18 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 use bevy_tweening::{
-    AnimTarget, Delay, Sequence, Tween, TweenAnim, TweeningPlugin, lens::UiBackgroundColorLens,
+    Delay, Lens, Tween,
+    lens::{UiBackgroundColorLens, UiTransformScaleLens},
 };
-use tweenutil::Track;
+use tweenutil::{
+    TweenPlugin,
+    timeline::{Timeline, Track},
+};
 
 fn main() {
     App::new()
         .add_plugins(DefaultPlugins)
-        .add_plugins(TweeningPlugin)
+        .add_plugins(TweenPlugin)
         .add_plugins(ExamplePlugin)
         .run();
 }
@@ -42,16 +46,34 @@ fn button_pushed(e: On<Activate>, mut commands: Commands, q: Query<&BackgroundCo
         } = current.to_srgba();
         Color::srgba(1.0 - red, 1.0 - green, 1. - blue, alpha)
     };
-
-    let tween = Tween::new(
-        EaseFunction::SineIn,
-        Duration::from_secs_f32(0.5),
-        UiBackgroundColorLens {
+    fn make<L, T>(lens: L) -> Tween
+    where
+        T: 'static,
+        L: Lens<T> + Send + Sync + 'static,
+    {
+        Tween::new(EaseFunction::SineIn, Duration::from_secs_f32(0.5), lens)
+    }
+    let mut timeline = Timeline::new();
+    timeline
+        .with(make(UiBackgroundColorLens {
             start: current,
             end: new,
-        },
-    );
-    tween.spawn(&mut commands, e.entity);
+        }))
+        .with(make(UiTransformScaleLens {
+            start: Vec2::new(1.0, 1.0),
+            end: Vec2::new(2.0, 2.0),
+        }))
+        .then(Delay::new(Duration::from_millis(500)))
+        .then(make(UiBackgroundColorLens {
+            start: new,
+            end: current,
+        }))
+        .with(make(UiTransformScaleLens {
+            start: Vec2::new(2.0, 2.0),
+            end: Vec2::new(1.0, 1.0),
+        }));
+
+    timeline.spawn(&mut commands, e.entity);
 }
 
 fn make_scene() -> impl Scene {
