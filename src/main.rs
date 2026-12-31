@@ -10,7 +10,8 @@ use bevy_tweening::{
 };
 use tweenutil::{
     TweenPlugin,
-    timeline::{Timeline, Track},
+    animator::Animator,
+    timeline::{OverridePolicy, Timeline},
 };
 
 fn main() {
@@ -33,7 +34,7 @@ fn startup(mut commands: Commands) {
     commands.spawn_scene(make_scene());
 }
 
-fn button_pushed(e: On<Activate>, mut commands: Commands, q: Query<&BackgroundColor>) {
+fn button_pushed_timeline(e: In<Activate>, q: Query<&BackgroundColor>) -> Timeline {
     let current = q.get(e.entity).unwrap().0;
 
     // stupid thing to invert color
@@ -46,6 +47,7 @@ fn button_pushed(e: On<Activate>, mut commands: Commands, q: Query<&BackgroundCo
         } = current.to_srgba();
         Color::srgba(1.0 - red, 1.0 - green, 1. - blue, alpha)
     };
+
     fn make<L, T>(lens: L) -> Tween
     where
         T: 'static,
@@ -71,9 +73,10 @@ fn button_pushed(e: On<Activate>, mut commands: Commands, q: Query<&BackgroundCo
         .with(make(UiTransformScaleLens {
             start: Vec2::new(2.0, 2.0),
             end: Vec2::new(1.0, 1.0),
-        }));
+        }))
+        .set_policy(OverridePolicy::AllowDuplicate);
 
-    timeline.spawn(&mut commands, e.entity);
+    timeline
 }
 
 fn make_scene() -> impl Scene {
@@ -93,7 +96,7 @@ fn make_scene() -> impl Scene {
             }
             BackgroundColor(Color::Srgba(Srgba::RED))
             Button
-            on(button_pushed)
+            Animator::new(button_pushed_timeline)
         ]
     }
 }

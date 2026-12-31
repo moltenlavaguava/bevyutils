@@ -1,3 +1,4 @@
+pub mod animator;
 pub mod delay;
 pub mod timeline;
 
