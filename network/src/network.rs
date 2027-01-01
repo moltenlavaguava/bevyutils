@@ -8,43 +8,25 @@ use std::{
 
 const MAX_MESSAGE_SIZE: usize = 1_000_000;
 
-use crossbeam_channel::{Receiver, Sender, unbounded};
-use serde::{Deserialize, Serialize, de::DeserializeOwned};
-
 use crate::server::Server;
+use crossbeam_channel::{Receiver, Sender, unbounded};
+use serde::{Serialize, de::DeserializeOwned};
 
 /// Packet that goes from a client to the server.
+/// To create a new packet type, add the `#[typetag::serde]`
+/// attribute to the trait implementation, and derive
+/// serde's [`Serialize`] and [`Deserialize`] traits.
 #[typetag::serde]
 pub trait ToServer: Send + Debug {
     fn handle(self: Box<Self>, server: &mut Server, sender: u64);
 }
 /// Packet that goes from the server to a client.
+/// To create a new packet type, add the `#[typetag::serde]`
+/// attribute to the trait implementation, and derive
+/// serde's [`Serialize`] and [`Deserialize`] traits.
 #[typetag::serde]
 pub trait ToClient: Send + Debug {
     fn handle(self: Box<Self>, commands: &mut Commands);
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct NumberPacket(pub usize);
-#[typetag::serde]
-impl ToServer for NumberPacket {
-    fn handle(self: Box<Self>, server: &mut Server, sender: u64) {
-        server.send(sender, ServerNumberPacket(420));
-    }
-}
-
-#[derive(Serialize, Deserialize, Debug)]
-pub struct ServerNumberPacket(usize);
-#[typetag::serde]
-impl ToClient for ServerNumberPacket {
-    fn handle(self: Box<Self>, commands: &mut Commands) {
-        commands.run_system_cached_with(
-            |_packet: In<Self>, mut writer: MessageWriter<AppExit>| {
-                writer.write(AppExit::Success);
-            },
-            *self,
-        );
-    }
 }
 
 /// Represents an active connection between a client and server.
