@@ -4,12 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = "0.20.1"
-crossbeam-channel = "0.5.17"
-postcard = { version = "1.2.0", features = ["use-std"] }
-serde = "1.0.230"
-thiserror = "2.0.30"
-typetag = "0.2.23"
+bevy = "0.20"
+crossbeam-channel = "0.5"
+postcard = { version = "1.2", features = ["use-std"] }
+serde = "1"
+thiserror = "2"
+typetag = "0.2"
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]
