@@ -8,7 +8,6 @@ use std::{
 
 const MAX_MESSAGE_SIZE: usize = 1_000_000;
 
-use crate::server::Server;
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use serde::{Serialize, de::DeserializeOwned};
 
@@ -18,7 +17,7 @@ use serde::{Serialize, de::DeserializeOwned};
 /// serde's [`Serialize`] and [`Deserialize`] traits.
 #[typetag::serde]
 pub trait ToServer: Send + Debug {
-    fn handle(self: Box<Self>, server: &mut Server, sender: u64);
+    fn handle(self: Box<Self>, commands: &mut Commands, sender: u64);
 }
 /// Packet that goes from the server to a client.
 /// To create a new packet type, add the `#[typetag::serde]`

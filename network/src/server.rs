@@ -29,8 +29,8 @@ pub enum ServerError {
 
 /// Update the server object, taking care of new connections, removing
 /// dead ones, and handling incoming packets.
-fn update_server(mut server: ResMut<Server>) {
-    if let Err(e) = server.update() {
+fn update_server(mut server: ResMut<Server>, mut commands: Commands) {
+    if let Err(e) = server.update(&mut commands) {
         error!("Error occured when updating server: {e}");
     }
 }
@@ -64,7 +64,7 @@ impl Server {
     }
     /// Update this server. Receive new connections, remove dead ones,
     /// and handle incoming packets.
-    pub fn update(&mut self) -> io::Result<()> {
+    pub fn update(&mut self, commands: &mut Commands) -> io::Result<()> {
         // make sure the server is actually bound
         let Some(listener) = &self.listener else {
             return Err(io::Error::other(ServerError::NotBound));
@@ -96,7 +96,7 @@ impl Server {
             // Each packet is responsible for sending out information to other clients as it sees fit
             // to do this, it can use the send() method
             info!("Received packet {packet:?} @ server. handling..");
-            packet.handle(self, sender)
+            packet.handle(commands, sender)
         }
 
         Ok(())
