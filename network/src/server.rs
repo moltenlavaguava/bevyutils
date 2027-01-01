@@ -2,28 +2,13 @@ use bevy::prelude::*;
 use std::net::TcpListener;
 use thiserror::Error;
 
-use bevy::{
-    app::{PluginGroup, PluginGroupBuilder},
-    platform::collections::HashMap,
-    tasks::futures_lite::io,
-};
+use bevy::{platform::collections::HashMap, tasks::futures_lite::io};
 
 use crate::network::{Connection, ToClient, ToServer};
 
-/// Add the server plugins for the app to become a server.
-pub struct ServerPlugins;
-
-impl PluginGroup for ServerPlugins {
-    fn build(self) -> PluginGroupBuilder {
-        PluginGroupBuilder::start::<Self>()
-            // these plugins are recommended for the server but are not required
-            // .add_group(MinimalPlugins)
-            // .add(LogPlugin::default())
-            .add(ServerPlugin)
-    }
-}
-
 /// Plugin that marks this app as being a server.
+/// It is recommended to add MinimalPlugins and LogPlugin
+/// to the server, but not required.
 pub struct ServerPlugin;
 
 impl Plugin for ServerPlugin {

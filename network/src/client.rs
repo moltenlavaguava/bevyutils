@@ -3,22 +3,13 @@ use std::{io, net::TcpStream};
 use thiserror::Error;
 
 use bevy::{
-    app::{Plugin, PluginGroup, PluginGroupBuilder, Startup},
+    app::{Plugin, Startup},
     camera::Camera2d,
     ecs::{resource::Resource, system::Commands},
     state::{app::AppExtStates, state::States},
 };
 
 use crate::network::{Connection, ToClient, ToServer};
-
-/// Add the client plugins to make the app a client
-pub struct ClientPlugins;
-
-impl PluginGroup for ClientPlugins {
-    fn build(self) -> bevy::app::PluginGroupBuilder {
-        PluginGroupBuilder::start::<Self>().add(ClientPlugin)
-    }
-}
 
 fn update_client(client: Res<Client>, mut commands: Commands) {
     if let Err(e) = client.update(&mut commands) {
@@ -90,7 +81,7 @@ impl Client {
 }
 
 /// Plugin specifically for a client.
-struct ClientPlugin;
+pub struct ClientPlugin;
 
 impl Plugin for ClientPlugin {
     fn build(&self, app: &mut bevy::app::App) {
