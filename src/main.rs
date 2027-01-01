@@ -5,7 +5,7 @@ use bevy::{
     ui_widgets::{Activate, Button},
 };
 use bevy_tweening::{
-    Delay, Lens, Tween,
+    Delay, Lens, RepeatCount, RepeatStrategy, Tween,
     lens::{UiBackgroundColorLens, UiTransformScaleLens},
 };
 use tweenutil::{
@@ -53,14 +53,16 @@ fn button_pushed_timeline(e: In<Activate>, q: Query<&BackgroundColor>) -> Timeli
         T: 'static,
         L: Lens<T> + Send + Sync + 'static,
     {
-        Tween::new(EaseFunction::SineIn, Duration::from_secs_f32(0.5), lens)
+        Tween::new(EaseFunction::SineIn, Duration::from_secs_f32(0.05), lens)
     }
     let mut timeline = Timeline::new();
+    let mut gross = make(UiBackgroundColorLens {
+        start: current,
+        end: new,
+    });
+    gross.set_repeat(RepeatCount::Finite(30), RepeatStrategy::MirroredRepeat);
     timeline
-        .with(make(UiBackgroundColorLens {
-            start: current,
-            end: new,
-        }))
+        .with(gross)
         .with(make(UiTransformScaleLens {
             start: Vec2::new(1.0, 1.0),
             end: Vec2::new(2.0, 2.0),
@@ -79,6 +81,14 @@ fn button_pushed_timeline(e: In<Activate>, q: Query<&BackgroundColor>) -> Timeli
     timeline
 }
 
+fn stupid_animator() -> Animator {
+    Animator::new(button_pushed_timeline)
+}
+
+#[derive(Component, Default, Clone)]
+#[require(Button, Animator=stupid_animator())]
+pub struct StupidLol;
+
 fn make_scene() -> impl Scene {
     bsn! {
         Node {
@@ -95,8 +105,14 @@ fn make_scene() -> impl Scene {
                 padding: UiRect::all(px(4))
             }
             BackgroundColor(Color::Srgba(Srgba::RED))
-            Button
-            Animator::new(button_pushed_timeline)
+            StupidLol
+            --
+            Text("Other Push, but Better")
+            Node {
+                padding: UiRect::all(px(4))
+            }
+            BackgroundColor(Color::Srgba(Srgba::RED))
+            StupidLol
         ]
     }
 }

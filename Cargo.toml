@@ -7,6 +7,7 @@ edition = "2024"
 bevy = "0.20.1"
 bevy_tweening = "0.17.0"
 tweenutil = { path = "tweenutil" }
+network = { path = "network" }
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]
