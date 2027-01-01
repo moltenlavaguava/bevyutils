@@ -59,6 +59,7 @@ impl Server {
         let listener = TcpListener::bind(address)?;
         listener.set_nonblocking(true)?;
         self.listener = Some(listener);
+        info!("Binding server to address {address}.");
         Ok(())
     }
     /// Update this server. Receive new connections, remove dead ones,
