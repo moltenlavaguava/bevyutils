@@ -2,27 +2,12 @@ use bevy::prelude::*;
 use std::{io, net::TcpStream};
 use thiserror::Error;
 
-use bevy::{
-    app::{Plugin, Startup},
-    camera::Camera2d,
-    ecs::{resource::Resource, system::Commands},
-    state::{app::AppExtStates, state::States},
-};
-
 use crate::network::{Connection, ToClient, ToServer};
 
 fn update_client(client: Res<Client>, mut commands: Commands) {
     if let Err(e) = client.update(&mut commands) {
         error!("Error occured when updating client: {e}");
     }
-}
-
-/// Manages the overall state of the game
-#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum GameState {
-    /// The landing main menu screen
-    #[default]
-    MainMenu,
 }
 
 #[derive(Error, Debug)]
@@ -88,12 +73,6 @@ impl Plugin for ClientPlugin {
         // client is not automatically connected; a system needs to connect the client to
         // the server
         app.init_resource::<Client>();
-        app.init_state::<GameState>()
-            .add_systems(Startup, client_startup);
         app.add_systems(Update, update_client.run_if(|c: Res<Client>| c.connected()));
     }
-}
-
-fn client_startup(mut cmds: Commands) {
-    cmds.spawn(Camera2d);
 }
