@@ -2,7 +2,7 @@ use bevy::prelude::*;
 use std::{
     fmt::Debug,
     io::{self, Read, Write},
-    net::TcpStream,
+    net::{Shutdown, TcpStream},
     thread,
 };
 
@@ -17,7 +17,14 @@ use serde::{Serialize, de::DeserializeOwned};
 /// serde's [`Serialize`] and [`Deserialize`] traits.
 #[typetag::serde]
 pub trait ToServer: Send + Debug {
+    /// Handle this incoming packet. Use commands to spawn a system to
+    /// access resources or send a reply packet.
     fn handle(self: Box<Self>, commands: &mut Commands, sender: u64);
+    /// Used to determine if this is the first packet being sent to the server
+    /// to establish a connection.
+    fn is_connection_attempt(&self) -> bool {
+        false
+    }
 }
 /// Packet that goes from the server to a client.
 /// To create a new packet type, add the `#[typetag::serde]`
@@ -25,6 +32,8 @@ pub trait ToServer: Send + Debug {
 /// serde's [`Serialize`] and [`Deserialize`] traits.
 #[typetag::serde]
 pub trait ToClient: Send + Debug {
+    /// Handle this incoming packet. Use commands to spawn a system to
+    /// access resources or send a reply packet.
     fn handle(self: Box<Self>, commands: &mut Commands);
 }
 
@@ -35,6 +44,8 @@ pub struct Connection<In: ?Sized, Out: ?Sized> {
     tx: Sender<Box<Out>>,
     rx: Receiver<Box<In>>,
     recv_thread: thread::JoinHandle<()>,
+    // used so connection can shut down socket when it's done
+    stream: TcpStream,
 }
 impl<In, Out> Connection<In, Out>
 where
@@ -47,7 +58,7 @@ where
     /// TODO: doc this better
     pub fn new(stream: TcpStream) -> io::Result<Self> {
         let mut reader = stream.try_clone()?;
-        let mut writer = stream;
+        let mut writer = stream.try_clone()?;
         let (tx, out_rx) = unbounded::<Box<Out>>();
         let (in_tx, rx) = unbounded::<Box<In>>();
         thread::spawn(move || {
@@ -78,6 +89,7 @@ where
             tx,
             rx,
             recv_thread,
+            stream,
         })
     }
     /// TODO: doc this function
@@ -91,6 +103,13 @@ where
     /// TODO: doc this function
     pub fn is_closed(&self) -> bool {
         self.recv_thread.is_finished()
+    }
+}
+
+/// Close socket when connection gets dropped
+impl<In: ?Sized, Out: ?Sized> Drop for Connection<In, Out> {
+    fn drop(&mut self) {
+        let _ = self.stream.shutdown(Shutdown::Read);
     }
 }
 
